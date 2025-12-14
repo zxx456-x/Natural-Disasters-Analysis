@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <title>Webcam Capture</title>
+    <link href="https://cdn.bootcss.com/bootstrap/4.0.0/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body {
+            background-color: #f2f2f2;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #fff;
+            border-radius: 5px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        h2 {
+            text-align: center;
+            margin-bottom: 20px;
+            color: #12558d;
+        }
+
+        video {
+            display: block;
+            margin: 0 auto;
+            max-width: 100%;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .action-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .blue {
+            background-color: #12558d;
+            color: #fff;
+            border: none;
+            border-radius: 5px;
+            padding: 10px 20px;
+            font-size: 16px;
+            cursor: pointer;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .blue:hover {
+            background-color: #0c3f6e;
+        }
+
+        .canvas-container {
+            display: flex;
+            justify-content: center;
+            margin-top: 20px;
+        }
+
+        canvas {
+            border: 1px solid #dcad0d;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .result-container {
+            text-align: center;
+            margin-top: 20px;
+            font-size: 18px;
+            color: #12558d;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+        <h2>Webcam Capture</h2>
+        <input type="file" id="imageInput" accept="image/*" class="form-control">
+        <div class="action-buttons">
+            <button id="predict-btn" class='blue'><b>Upload & Predict</b></button>
+        </div>
+        <div class="result-container" id="predictionResult"></div>
+        <img id="resultImage" style="max-width:100%; margin-top:20px;">
+        <div id="detailResult" style="margin-top:15px;"></div>
+        <img id="resultImage" style="max-width:100%; margin-top:20px; display:none;">
+
+    </div>
+
+
+<script>
+const predictButton = document.getElementById('predict-btn');
+
+predictButton.addEventListener('click', async () => {
+    const input = document.getElementById('imageInput');
+
+    if (input.files.length === 0) {
+        alert("Please upload an image first!");
+        return;
+    }
+
+    const formData = new FormData();
+    formData.append('image', input.files[0]);
+
+    const response = await fetch('/predict', {
+        method: 'POST',
+        body: formData
+    });
+
+    const result = await response.json();
+
+    document.getElementById('predictionResult').innerText =
+    `Detected objects: ${result.count}`;
+
+let detailHtml = '';
+result.detections.forEach((d, i) => {
+    detailHtml += `
+        <div>
+            #${i + 1} ${d.class} | conf=${d.confidence} <br>
+            bbox: [${d.bbox.join(', ')}]
+        </div>
+    `;
+});
+
+document.getElementById('detailResult').innerHTML = detailHtml;
+
+const img = document.getElementById('resultImage');
+img.src = result.image_url;
+img.style.display = 'block';
+});
+</script>
+
+</body>
+</html>
